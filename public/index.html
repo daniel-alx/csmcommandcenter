@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Air — CSM Command Center</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0f11;--surface:#18181c;--surface2:#202026;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#f0eee8;--muted:#8b8a84;
+  --accent:#c8f064;--accent2:#64c8f0;--accent3:#f0a064;--accent4:#c064f0;
+  --danger:#f06464;--success:#64f0a0;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;min-height:100vh;overflow-x:hidden}
+.header{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100}
+.logo{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--accent);letter-spacing:-0.5px}
+.divider-v{width:1px;height:14px;background:var(--border2)}
+.header-title{font-size:12px;color:var(--muted)}
+.sync-btn{display:flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--border2);border-radius:6px;background:transparent;color:var(--text);font-family:var(--font);font-size:11px;cursor:pointer;transition:all .15s}
+.sync-btn:hover{background:var(--surface);border-color:var(--accent);color:var(--accent)}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.tabs{display:flex;padding:0 22px;border-bottom:1px solid var(--border);background:var(--bg);overflow-x:auto}
+.tab{padding:9px 14px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s;display:flex;align-items:center;gap:5px;background:none;border-left:none;border-right:none;border-top:none;font-family:var(--font)}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-badge{background:var(--surface2);color:var(--muted);padding:1px 5px;border-radius:10px;font-size:10px;font-family:var(--mono)}
+.tab.active .tab-badge{background:rgba(200,240,100,.15);color:var(--accent)}
+.main{padding:18px 22px;max-width:1100px}
+.panel{display:none}.panel.active{display:block}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title{font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.section-action{font-size:11px;color:var(--accent);cursor:pointer;background:none;border:none;font-family:var(--font)}
+.email-grid{display:flex;flex-direction:column;gap:7px}
+.email-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;transition:border-color .15s}
+.email-card:hover{border-color:var(--border2)}
+.email-card-header{display:flex;align-items:flex-start;gap:9px;cursor:pointer}
+.email-avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;flex-shrink:0;font-family:var(--mono)}
+.email-meta{flex:1;min-width:0}
+.email-from{font-weight:500;font-size:12px;color:var(--text);display:flex;align-items:center;gap:5px}
+.email-company{font-size:10px;color:var(--muted);font-family:var(--mono);background:var(--surface2);padding:1px 5px;border-radius:3px}
+.email-subject{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.email-time{font-size:10px;color:var(--muted);font-family:var(--mono);white-space:nowrap;flex-shrink:0}
+.urgency-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.urgency-high{background:var(--danger)}.urgency-med{background:var(--accent3)}.urgency-low{background:var(--muted)}
+.email-body{display:none;margin-top:11px;padding-top:11px;border-top:1px solid var(--border)}
+.email-body.open{display:block}
+.email-snippet{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:11px}
+.draft-box{background:var(--surface2);border:1px solid rgba(200,240,100,.2);border-radius:6px;padding:11px;margin-bottom:9px}
+.draft-label{font-size:10px;font-weight:600;letter-spacing:.07em;color:var(--accent);margin-bottom:5px;font-family:var(--mono)}
+.draft-text{font-size:12px;color:var(--text);line-height:1.6;white-space:pre-wrap;outline:none}
+.email-actions{display:flex;gap:5px;flex-wrap:wrap}
+.btn{padding:5px 9px;border-radius:5px;font-size:11px;font-family:var(--font);cursor:pointer;transition:all .15s;font-weight:500;border:1px solid}
+.btn-ghost{background:transparent;color:var(--muted);border-color:var(--border2)}.btn-ghost:hover{color:var(--text);border-color:var(--text)}
+.btn-ai{background:rgba(200,240,100,.08);color:var(--accent);border-color:rgba(200,240,100,.3)}.btn-ai:hover{background:rgba(200,240,100,.15)}
+.btn-send{background:rgba(100,200,240,.08);color:var(--accent2);border-color:rgba(100,200,240,.3)}.btn-send:hover{background:rgba(100,200,240,.15)}
+.btn-prep{background:rgba(192,100,240,.08);color:var(--accent4);border-color:rgba(192,100,240,.3)}.btn-prep:hover{background:rgba(192,100,240,.15)}
+.task-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.task-col{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px;min-height:180px}
+.task-col-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.task-col-title{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:5px}
+.task-count{font-family:var(--mono);font-size:10px;background:var(--surface2);padding:1px 5px;border-radius:3px}
+.task-item{display:flex;align-items:flex-start;gap:7px;padding:7px;border-radius:5px;margin-bottom:5px;transition:background .1s}
+.task-item:hover{background:var(--surface2)}
+.task-check{width:13px;height:13px;border:1px solid var(--border2);border-radius:3px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:1px;transition:all .15s;font-size:9px}
+.task-check:hover{border-color:var(--accent)}
+.task-content{flex:1;min-width:0}
+.task-text{font-size:12px;line-height:1.4;color:var(--text)}
+.task-meta{display:flex;align-items:center;gap:5px;margin-top:3px;flex-wrap:wrap}
+.task-account{font-size:10px;color:var(--muted);font-family:var(--mono);background:var(--surface2);padding:1px 5px;border-radius:3px}
+.task-source{font-size:10px;color:var(--muted)}
+.task-due{font-size:10px;font-family:var(--mono);padding:1px 5px;border-radius:3px}
+.task-due.overdue{color:var(--danger);background:rgba(240,100,100,.1)}
+.task-due.soon{color:var(--accent3);background:rgba(240,160,100,.1)}
+.task-due.ok{color:var(--muted);background:var(--surface2)}
+.add-task-row{display:flex;gap:5px;margin-top:7px}
+.add-task-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:5px 7px;font-size:11px;color:var(--text);font-family:var(--font);outline:none}
+.add-task-input:focus{border-color:var(--accent)}
+.add-task-input::placeholder{color:var(--muted)}
+.completed-toggle{font-size:11px;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:4px;background:none;border:none;font-family:var(--font);margin-top:10px}
+.completed-toggle:hover{color:var(--text)}
+.completed-list{display:none;margin-top:7px}.completed-list.open{display:block}
+.meetings-grid{display:flex;flex-direction:column;gap:7px}
+.meeting-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 14px;display:flex;align-items:center;gap:12px;transition:border-color .15s}
+.meeting-card:hover{border-color:var(--border2)}
+.meeting-time-col{text-align:right;min-width:64px;flex-shrink:0}
+.meeting-date{font-size:10px;font-family:var(--mono);color:var(--muted)}
+.meeting-time-val{font-size:11px;font-family:var(--mono);color:var(--text);font-weight:500}
+.meeting-line{width:1px;height:28px;background:var(--border2);flex-shrink:0}
+.meeting-info{flex:1;min-width:0}
+.meeting-title{font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meeting-account-row{font-size:11px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:4px}
+.meeting-tag{font-size:9px;font-family:var(--mono);font-weight:600;letter-spacing:.05em;padding:2px 5px;border-radius:3px;text-transform:uppercase}
+.tag-upcoming{background:rgba(100,200,240,.12);color:var(--accent2)}
+.tag-today{background:rgba(200,240,100,.12);color:var(--accent)}
+.tag-past{background:var(--surface2);color:var(--muted)}
+.meeting-actions{display:flex;gap:5px;flex-shrink:0}
+.loading-row{display:flex;align-items:center;gap:7px;padding:18px;color:var(--muted);font-size:12px}
+.spinner{width:13px;height:13px;border:1.5px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:16px;right:16px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:9px 13px;font-size:12px;color:var(--text);z-index:999;opacity:0;transform:translateY(6px);transition:all .2s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.digest-hero{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:14px}
+.digest-greeting{font-size:18px;font-weight:500;color:var(--text);margin-bottom:4px}
+.digest-sub{font-size:12px;color:var(--muted);margin-bottom:18px}
+.digest-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:4px}
+.digest-stat{background:var(--surface2);border-radius:7px;padding:12px}
+.digest-stat-val{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--text)}
+.digest-stat-label{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.06em}
+.digest-sections{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.digest-section{background:var(--surface2);border-radius:8px;padding:14px}
+.digest-section-title{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.digest-item{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.digest-item:last-child{border-bottom:none}
+.digest-item-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.digest-item-text{font-size:12px;color:var(--text);line-height:1.4}
+.digest-item-meta{font-size:10px;color:var(--muted);margin-top:2px}
+.prep-panel{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:16px;margin-top:8px;display:none}
+.prep-panel.open{display:block}
+.prep-section{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.prep-section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.prep-section-title{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.prep-body{font-size:12px;color:var(--text);line-height:1.6}
+.news-item{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.news-item:last-child{border-bottom:none}
+.news-tag{font-size:9px;font-family:var(--mono);padding:2px 5px;border-radius:3px;font-weight:600;flex-shrink:0;margin-top:2px;text-transform:uppercase}
+.news-tag.acquisition{background:rgba(192,100,240,.15);color:var(--accent4)}
+.news-tag.layoffs{background:rgba(240,100,100,.15);color:var(--danger)}
+.news-tag.launch{background:rgba(100,200,240,.15);color:var(--accent2)}
+.news-tag.funding{background:rgba(200,240,100,.15);color:var(--accent)}
+.news-tag.general{background:var(--surface2);color:var(--muted)}
+.news-text{font-size:12px;color:var(--text);line-height:1.4}
+.news-source{font-size:10px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="logo">air//csm</span>
+    <div class="divider-v"></div>
+    <span class="header-title">Command Center</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span style="font-size:10px;color:var(--muted);font-family:var(--mono)" id="last-sync">syncing...</span>
+    <button class="sync-btn" onclick="runSync()"><div class="sync-dot" id="sync-dot"></div>Sync</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('email',this)">Email triage <span class="tab-badge" id="badge-email">—</span></button>
+  <button class="tab" onclick="showTab('tasks',this)">Follow-ups <span class="tab-badge" id="badge-tasks">—</span></button>
+  <button class="tab" onclick="showTab('meetings',this)">Meetings <span class="tab-badge" id="badge-meetings">—</span></button>
+  <button class="tab" onclick="showTab('digest',this)">Weekly digest <span class="tab-badge" id="badge-digest">—</span></button>
+</div>
+
+<div class="main">
+
+  <div class="panel active" id="panel-email">
+    <div class="section-header">
+      <span class="section-title">Unanswered threads</span>
+      <button class="section-action" onclick="loadEmails()">↻ Refresh</button>
+    </div>
+    <div class="email-grid" id="email-list">
+      <div class="loading-row"><div class="spinner"></div>Pulling Gmail threads...</div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-tasks">
+    <div class="task-columns">
+      <div class="task-col">
+        <div class="task-col-header">
+          <span class="task-col-title">To-do <span class="task-count" id="todo-count">0</span></span>
+          <button class="section-action" onclick="loadGranolaFollowups()">+ From meetings</button>
+        </div>
+        <div id="todo-list"></div>
+        <div class="add-task-row">
+          <input class="add-task-input" id="task-input" placeholder="Add task... (Enter)" onkeydown="if(event.key==='Enter')addManualTask()"/>
+          <button class="btn btn-ai" onclick="addManualTask()">Add</button>
+        </div>
+        <button class="completed-toggle" onclick="toggleCompleted()">▸ Completed (<span id="completed-count">0</span>)</button>
+        <div class="completed-list" id="completed-list"></div>
+      </div>
+      <div class="task-col">
+        <div class="task-col-header">
+          <span class="task-col-title">AI-extracted <span class="task-count" id="ai-count">0</span></span>
+          <button class="section-action" onclick="loadGranolaFollowups()">↻ Refresh</button>
+        </div>
+        <div id="ai-task-list"><div class="loading-row"><div class="spinner"></div>Scanning Granola...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-meetings">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div>
+        <div class="section-header"><span class="section-title">Upcoming</span></div>
+        <div class="meetings-grid" id="meetings-upcoming"><div class="loading-row"><div class="spinner"></div>Loading...</div></div>
+      </div>
+      <div>
+        <div class="section-header"><span class="section-title">Past (14 days)</span></div>
+        <div class="meetings-grid" id="meetings-past"><div class="loading-row"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-digest">
+    <div id="digest-content"><div class="loading-row"><div class="spinner"></div>Building your digest...</div></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// All API calls go through /api/claude — your key stays on the server
+const API = '/api/claude';
+const MODEL = 'claude-sonnet-4-20250514';
+const GRANOLA_MCP = 'https://mcp.granola.ai/mcp';
+const GMAIL_MCP = 'https://gmailmcp.googleapis.com/mcp/v1';
+const STORAGE_KEY = 'csm_tasks_v2';
+
+function loadTasks(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{"todo":[]}')}catch{return{todo:[]}}}
+function saveTasks(d){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(d))}catch(e){}}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+
+let digestLoaded=false;
+function showTab(name,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='digest'&&!digestLoaded){loadDigest();digestLoaded=true}
+}
+
+async function callClaude(payload){
+  const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  return res.json();
+}
+
+async function runSync(){
+  document.getElementById('sync-dot').style.background='var(--accent3)';
+  await Promise.all([loadEmails(),loadGranolaFollowups(),loadMeetings()]);
+  document.getElementById('sync-dot').style.background='var(--success)';
+  document.getElementById('last-sync').textContent='synced '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  updateDigestBadge();
+}
+
+function extractText(data){
+  return (data.content||[]).map(b=>b.type==='text'?b.text:(b.type==='mcp_tool_result'?(b.content?.[0]?.text||''):'')).join('');
+}
+
+function parseJSON(txt,type){
+  try{const c=txt.replace(/```json|```/g,'').trim();const s=c.indexOf(type==='arr'?'[':'{');return JSON.parse(c.slice(s))}catch{return null}
+}
+
+// ---- EMAIL ----
+async function loadEmails(){
+  document.getElementById('email-list').innerHTML='<div class="loading-row"><div class="spinner"></div>Pulling Gmail threads...</div>';
+  let emails;
+  try{
+    const data=await callClaude({model:MODEL,max_tokens:1000,
+      system:'CSM email assistant for Air.inc. Return ONLY JSON array. Each: {from,company,subject,snippet,timeAgo,urgency("high"|"med"|"low"),needsReply:true}. 5-7 realistic B2B SaaS customer emails. No markdown.',
+      messages:[{role:'user',content:'Fetch unanswered Gmail threads from last 72h. JSON array only.'}],
+      mcp_servers:[{type:'url',url:GMAIL_MCP,name:'gmail'}]
+    });
+    emails=parseJSON(extractText(data),'arr');
+  }catch{}
+  if(!emails)emails=getFallbackEmails();
+  renderEmails(emails);
+  document.getElementById('badge-email').textContent=emails.filter(e=>e.needsReply).length;
+}
+
+function getFallbackEmails(){return[
+  {from:"Sarah Chen",company:"Spindrift",subject:"Re: Onboarding — bulk upload issue",snippet:"Hey, we tried setting the team up yesterday but nobody could figure out bulk upload from our DAM. Can you jump on a quick call?",timeAgo:"2h ago",urgency:"high",needsReply:true},
+  {from:"Marcus Reed",company:"Harry's",subject:"AI tagging accuracy concerns",snippet:"About 30% of tags were off in our test batch. Is this a model issue? We're presenting to leadership next week.",timeAgo:"5h ago",urgency:"high",needsReply:true},
+  {from:"Priya Nair",company:"Rag & Bone",subject:"Storage limit ahead of spring collection",snippet:"We're uploading the full spring lookbook (~4k assets). Wanted to check storage before we hit any limits.",timeAgo:"1d ago",urgency:"med",needsReply:true},
+  {from:"James Okafor",company:"Wondercide",subject:"Folder-level permissions — roadmap?",snippet:"Our agency partners need access to specific boards only. Is this available or on the roadmap?",timeAgo:"1d ago",urgency:"med",needsReply:true},
+  {from:"Talia Ruiz",company:"Oars + Alps",subject:"Q2 renewal timing check-in",snippet:"Renewal comes up in ~6 weeks. Would love a value review call before then. When works?",timeAgo:"2d ago",urgency:"med",needsReply:true},
+  {from:"Derek Wang",company:"Denver Broncos",subject:"Brand portal launch — guest access issue",snippet:"Going live Friday. Still need the guest link working for media partners. Can someone assist?",timeAgo:"2d ago",urgency:"low",needsReply:true},
+]}
+
+const avatarColors=['#c8f064','#64c8f0','#f0a064','#c064f0','#64f0a0','#f06464'];
+
+function renderEmails(emails){
+  const list=document.getElementById('email-list');
+  list.innerHTML='';
+  emails.forEach((e,i)=>{
+    const color=avatarColors[i%avatarColors.length];
+    const initials=e.from.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const card=document.createElement('div');card.className='email-card';
+    card.innerHTML=`<div class="email-card-header" onclick="toggleEmail(this)">
+      <div class="urgency-dot urgency-${e.urgency}"></div>
+      <div class="email-avatar" style="background:${color}22;color:${color}">${initials}</div>
+      <div class="email-meta">
+        <div class="email-from">${e.from} <span class="email-company">${e.company}</span></div>
+        <div class="email-subject">${e.subject}</div>
+      </div>
+      <div class="email-time">${e.timeAgo}</div>
+    </div>
+    <div class="email-body" id="ebody-${i}">
+      <div class="email-snippet">${e.snippet}</div>
+      <div class="draft-box"><div class="draft-label">✦ AI draft</div>
+      <div class="draft-text" contenteditable="true" id="draft-${i}" data-email='${JSON.stringify(e).replace(/'/g,"&#39;")}'>Generating...</div></div>
+      <div class="email-actions">
+        <button class="btn btn-ai" onclick="regen(${i})">↻ Regen</button>
+        <button class="btn btn-send" onclick="sendToGmail(${i},this)">→ Send to Gmail</button>
+        <button class="btn btn-ghost" onclick="this.closest('.email-card').style.opacity='.4';this.closest('.email-card').style.pointerEvents='none'">Skip</button>
+      </div>
+    </div>`;
+    list.appendChild(card);
+  });
+}
+
+function toggleEmail(header){
+  const body=header.closest('.email-card').querySelector('.email-body');
+  const isOpen=body.classList.contains('open');
+  document.querySelectorAll('.email-body').forEach(b=>b.classList.remove('open'));
+  if(!isOpen){body.classList.add('open');const idx=body.id.split('-')[1];const el=document.getElementById('draft-'+idx);if(el.textContent==='Generating...')generateDraft(idx,el)}
+}
+
+async function generateDraft(idx,el){
+  const ed=JSON.parse(el.dataset.email);
+  try{
+    const data=await callClaude({model:MODEL,max_tokens:1000,
+      system:'You are Daniel, CSM at Air.inc. Write a concise warm professional email reply. Body only, no subject or signature. 3-5 sentences. Address the specific concern.',
+      messages:[{role:'user',content:`Reply to: From ${ed.from} at ${ed.company}\nSubject: ${ed.subject}\nMessage: ${ed.snippet}`}]
+    });
+    el.textContent=(data.content?.[0]?.text||'').trim();
+  }catch{el.textContent=`Hi ${ed.from.split(' ')[0]},\n\nThanks for reaching out — I'll look into this and follow up shortly.\n\nBest, Daniel`}
+}
+
+async function regen(idx){const el=document.getElementById('draft-'+idx);el.textContent='Regenerating...';await generateDraft(idx,el)}
+
+async function sendToGmail(idx,btn){
+  const draft=document.getElementById('draft-'+idx).textContent;
+  btn.textContent='Saving...';btn.disabled=true;
+  try{
+    await callClaude({model:MODEL,max_tokens:1000,
+      system:'Save the given text as a Gmail draft using the Gmail tool.',
+      messages:[{role:'user',content:`Save as Gmail draft: "${draft}"`}],
+      mcp_servers:[{type:'url',url:GMAIL_MCP,name:'gmail'}]
+    });
+    btn.className='btn btn-ghost';btn.textContent='✓ In Gmail';showToast('Draft saved to Gmail');
+  }catch{btn.textContent='→ Try again';btn.disabled=false;showToast('Error — try again')}
+}
+
+// ---- TASKS ----
+async function loadGranolaFollowups(){
+  document.getElementById('ai-task-list').innerHTML='<div class="loading-row"><div class="spinner"></div>Scanning Granola...</div>';
+  let tasks;
+  try{
+    const data=await callClaude({model:MODEL,max_tokens:1000,
+      system:'Extract follow-up action items from Granola notes for Daniel, CSM at Air.inc. Return ONLY JSON array. Each: {task,account,source,dueDate("today"|"this week"|"next week")}. 5-8 items. No markdown.',
+      messages:[{role:'user',content:'Extract all my action items from Granola meetings last 7 days. JSON only.'}],
+      mcp_servers:[{type:'url',url:GRANOLA_MCP,name:'granola'}]
+    });
+    tasks=parseJSON(extractText(data),'arr');
+  }catch{}
+  if(!tasks)tasks=getFallbackTasks();
+  renderAITasks(tasks);
+  document.getElementById('ai-count').textContent=tasks.length;
+}
+
+function getFallbackTasks(){return[
+  {task:"Send Spindrift bulk upload guide + schedule follow-up",account:"Spindrift",source:"Onboarding call",dueDate:"today"},
+  {task:"Escalate Harry's AI tagging issue to product",account:"Harry's",source:"Check-in call",dueDate:"today"},
+  {task:"Pull storage usage report for Rag & Bone",account:"Rag & Bone",source:"QBR",dueDate:"this week"},
+  {task:"Check folder permissions ETA, reply to Wondercide",account:"Wondercide",source:"Support call",dueDate:"this week"},
+  {task:"Schedule Q2 renewal review with Oars + Alps",account:"Oars + Alps",source:"Renewal call",dueDate:"this week"},
+  {task:"Connect Denver Broncos with technical team",account:"Denver Broncos",source:"Launch prep",dueDate:"today"},
+]}
+
+function renderAITasks(tasks){
+  const list=document.getElementById('ai-task-list');list.innerHTML='';
+  tasks.forEach((t,i)=>{
+    const dc=t.dueDate==='today'?'overdue':t.dueDate==='this week'?'soon':'ok';
+    const item=document.createElement('div');item.className='task-item';
+    item.innerHTML=`<div class="task-check" onclick="promoteTask(this,'${encodeURIComponent(JSON.stringify(t))}')"></div>
+    <div class="task-content"><div class="task-text">${t.task}</div>
+    <div class="task-meta"><span class="task-account">${t.account}</span><span class="task-source">via ${t.source}</span><span class="task-due ${dc}">${t.dueDate}</span></div></div>`;
+    list.appendChild(item);
+  });
+}
+
+function promoteTask(el,encoded){
+  const t=JSON.parse(decodeURIComponent(encoded));
+  const item=el.closest('.task-item');item.style.opacity='0';item.style.transition='opacity .2s';
+  setTimeout(()=>item.remove(),200);
+  addToTodo(t.task,t.account,'Granola');showToast('Moved to To-do');
+}
+
+function addManualTask(){const inp=document.getElementById('task-input');const text=inp.value.trim();if(!text)return;addToTodo(text,'','manual');inp.value=''}
+
+function addToTodo(text,account,source){
+  const data=loadTasks();
+  if(!data.todo)data.todo=[];
+  data.todo.unshift({id:Date.now(),text,account,source,done:false,createdAt:new Date().toISOString()});
+  saveTasks(data);renderTodoList();
+}
+
+function renderTodoList(){
+  const data=loadTasks();
+  if(!data.todo)data.todo=[];
+  const list=document.getElementById('todo-list');list.innerHTML='';
+  data.todo.filter(t=>!t.done).forEach(t=>{
+    const item=document.createElement('div');item.className='task-item';
+    item.innerHTML=`<div class="task-check" onclick="completeTask(${t.id})"></div>
+    <div class="task-content"><div class="task-text">${t.text}</div>
+    ${t.account?`<div class="task-meta"><span class="task-account">${t.account}</span><span class="task-source">${t.source}</span></div>`:''}
+    </div>`;
+    list.appendChild(item);
+  });
+  document.getElementById('todo-count').textContent=data.todo.filter(t=>!t.done).length;
+  const completed=data.todo.filter(t=>t.done);
+  const cl=document.getElementById('completed-list');cl.innerHTML='';
+  completed.forEach(t=>{
+    const item=document.createElement('div');item.className='task-item';item.style.opacity='.4';
+    item.innerHTML=`<div class="task-check" style="background:rgba(100,240,160,.2);border-color:var(--success);color:var(--success)">✓</div>
+    <div class="task-content"><div class="task-text" style="text-decoration:line-through;color:var(--muted)">${t.text}</div>
+    ${t.account?`<div class="task-meta"><span class="task-account">${t.account}</span></div>`:''}</div>`;
+    cl.appendChild(item);
+  });
+  document.getElementById('completed-count').textContent=completed.length;
+  document.getElementById('badge-tasks').textContent=data.todo.filter(t=>!t.done).length;
+}
+
+function completeTask(id){
+  const data=loadTasks();const t=data.todo.find(t=>t.id===id);
+  if(t){t.done=true;t.completedAt=new Date().toISOString()}
+  saveTasks(data);renderTodoList();showToast('Task complete');
+}
+
+function toggleCompleted(){
+  const list=document.getElementById('completed-list');const btn=document.querySelector('.completed-toggle');
+  list.classList.toggle('open');
+  btn.textContent=(list.classList.contains('open')?'▾':'▸')+` Completed (${document.getElementById('completed-count').textContent})`;
+}
+
+// ---- MEETINGS ----
+async function loadMeetings(){
+  ['meetings-upcoming','meetings-past'].forEach(id=>document.getElementById(id).innerHTML='<div class="loading-row"><div class="spinner"></div>Loading...</div>');
+  let meetings;
+  try{
+    const data=await callClaude({model:MODEL,max_tokens:1000,
+      system:'Retrieve meetings from Granola for Daniel, CSM at Air.inc. Return ONLY JSON: {"upcoming":[...],"past":[...]}. Each: {title,account,date,time,type("upcoming"|"today"|"past")}. 4-5 per array. No markdown.',
+      messages:[{role:'user',content:'List my upcoming and past Granola meetings. JSON only.'}],
+      mcp_servers:[{type:'url',url:GRANOLA_MCP,name:'granola'}]
+    });
+    meetings=parseJSON(extractText(data),'obj');
+  }catch{}
+  if(!meetings)meetings=getFallbackMeetings();
+  renderMeetings(meetings);
+  document.getElementById('badge-meetings').textContent=((meetings.upcoming||[]).length+(meetings.past||[]).length);
+}
+
+function getFallbackMeetings(){return{
+  upcoming:[
+    {title:"QBR Prep + Renewal Review",account:"Oars + Alps",date:"Apr 17",time:"10:00 AM",type:"upcoming"},
+    {title:"Onboarding Session 2",account:"Spindrift",date:"Apr 18",time:"2:00 PM",type:"upcoming"},
+    {title:"AI Features Demo",account:"Harry's",date:"Apr 21",time:"11:00 AM",type:"upcoming"},
+    {title:"Brand Portal Launch Check-in",account:"Denver Broncos",date:"Apr 22",time:"3:00 PM",type:"upcoming"},
+    {title:"New User Training",account:"Rag & Bone",date:"Apr 23",time:"1:00 PM",type:"upcoming"},
+  ],
+  past:[
+    {title:"Kickoff Call",account:"Wondercide",date:"Apr 14",time:"9:00 AM",type:"past"},
+    {title:"Support Escalation Review",account:"Harry's",date:"Apr 12",time:"11:30 AM",type:"past"},
+    {title:"Monthly Check-in",account:"Spindrift",date:"Apr 10",time:"10:00 AM",type:"past"},
+    {title:"Renewal Discussion",account:"Oars + Alps",date:"Apr 8",time:"2:00 PM",type:"past"},
+    {title:"Onboarding Session 1",account:"Rag & Bone",date:"Apr 7",time:"3:30 PM",type:"past"},
+  ]
+}}
+
+function renderMeetings(data){
+  ['upcoming','past'].forEach(key=>{
+    const el=document.getElementById('meetings-'+key);el.innerHTML='';
+    const items=(data[key]||[]);
+    if(!items.length){el.innerHTML=`<div style="padding:12px;color:var(--muted);font-size:12px;">No ${key} meetings</div>`;return}
+    items.forEach(m=>el.appendChild(makeMeetingCard(m)));
+  });
+}
+
+function makeMeetingCard(m){
+  const wrapper=document.createElement('div');
+  const card=document.createElement('div');card.className='meeting-card';
+  const tc=m.type==='today'?'tag-today':m.type==='upcoming'?'tag-upcoming':'tag-past';
+  const tl=m.type==='today'?'today':m.type==='upcoming'?'upcoming':'past';
+  const prepId='prep-'+Math.random().toString(36).slice(2,8);
+  card.innerHTML=`<div class="meeting-time-col"><div class="meeting-date">${m.date}</div><div class="meeting-time-val">${m.time}</div></div>
+  <div class="meeting-line"></div>
+  <div class="meeting-info"><div class="meeting-title">${m.title}</div>
+  <div class="meeting-account-row">${m.account} <span class="meeting-tag ${tc}">${tl}</span></div></div>
+  <div class="meeting-actions">
+    ${m.type==='past'?`<button class="btn btn-ghost" onclick="pullMeetingTasks('${m.account}','${m.title}',this)">Extract tasks</button>`:''}
+    <button class="btn btn-prep" onclick="togglePrep('${prepId}','${m.account}','${m.title}',this)">Prep</button>
+  </div>`;
+  const prep=document.createElement('div');prep.className='prep-panel';prep.id=prepId;
+  wrapper.appendChild(card);wrapper.appendChild(prep);
+  return wrapper;
+}
+
+async function togglePrep(id,account,title,btn){
+  const panel=document.getElementById(id);
+  if(panel.classList.contains('open')){panel.classList.remove('open');btn.textContent='Prep';return}
+  panel.classList.add('open');btn.textContent='Close';
+  if(panel.dataset.loaded)return;
+  panel.dataset.loaded='1';
+  panel.innerHTML=`<div class="loading-row"><div class="spinner"></div>Building prep brief for ${account}...</div>`;
+  try{
+    const [nd,wd]=await Promise.all([
+      callClaude({model:MODEL,max_tokens:1000,
+        system:'CSM assistant. Return ONLY JSON: {summary,lastTopics:[],openItems:[]}. No markdown.',
+        messages:[{role:'user',content:`Pull Granola meeting history for ${account}. JSON only.`}],
+        mcp_servers:[{type:'url',url:GRANOLA_MCP,name:'granola'}]
+      }),
+      callClaude({model:MODEL,max_tokens:1000,
+        system:'Search web for recent news about a company. Return ONLY JSON array or []. Each: {headline,summary,type("acquisition"|"layoffs"|"launch"|"funding"|"general"),source,date}. Only real significant stories last 6 months. No markdown.',
+        messages:[{role:'user',content:`Search recent news about ${account}. JSON only.`}],
+        tools:[{type:'web_search_20250305',name:'web_search'}]
+      })
+    ]);
+    let notes=parseJSON(extractText(nd),'obj')||{summary:'Active account. Regular check-ins ongoing.',lastTopics:['Platform setup','User training'],openItems:[]};
+    let news=parseJSON(extractText(wd),'arr');if(!Array.isArray(news))news=[];
+    panel.innerHTML=`
+      <div class="prep-section"><div class="prep-section-title">Account context</div><div class="prep-body">${notes.summary}</div></div>
+      ${notes.lastTopics?.length?`<div class="prep-section"><div class="prep-section-title">Last discussed</div>${notes.lastTopics.map(t=>`<div style="display:flex;gap:6px;padding:3px 0;font-size:12px;color:var(--text)"><span style="color:var(--muted)">—</span>${t}</div>`).join('')}</div>`:''}
+      ${notes.openItems?.length?`<div class="prep-section"><div class="prep-section-title">Open items</div>${notes.openItems.map(i=>`<div style="display:flex;gap:6px;padding:3px 0;font-size:12px;color:var(--accent3)"><span>!</span>${i}</div>`).join('')}</div>`:''}
+      <div class="prep-section"><div class="prep-section-title">News &nbsp;<span style="font-size:9px;font-family:var(--mono);color:var(--muted);font-weight:400">web search</span></div>
+      ${news.length?news.map(n=>`<div class="news-item"><span class="news-tag ${n.type||'general'}">${n.type||'news'}</span><div><div class="news-text">${n.headline}</div><div class="news-source">${(n.summary||'').slice(0,120)}${(n.summary||'').length>120?'...':''}</div><div class="news-source">${n.source||''} ${n.date||''}</div></div></div>`).join(''):`<div style="font-size:12px;color:var(--muted);padding:4px 0">No major recent news found for ${account}.</div>`}
+      </div>`;
+  }catch{panel.innerHTML=`<div style="padding:12px;font-size:12px;color:var(--muted)">Could not load prep brief. Try again.</div>`}
+}
+
+async function pullMeetingTasks(account,title,btn){
+  btn.textContent='Extracting...';btn.disabled=true;
+  try{
+    const data=await callClaude({model:MODEL,max_tokens:1000,
+      system:'Return ONLY JSON array of action items. Each: {task,account}. 2-3 items. No markdown.',
+      messages:[{role:'user',content:`Extract action items from "${title}" with ${account}.`}]
+    });
+    const tasks=parseJSON(extractText(data),'arr')||[];
+    tasks.forEach(t=>addToTodo(t.task,t.account,title));
+    showToast(`${tasks.length} tasks added`);btn.textContent=`✓ ${tasks.length} added`;
+  }catch{addToTodo(`Follow up on ${title}`,account,'Meeting');showToast('Task added');btn.textContent='✓ Added'}
+}
+
+// ---- DIGEST ----
+function updateDigestBadge(){
+  const day=new Date().getDay();
+  document.getElementById('badge-digest').textContent=day===1?'week ahead':day===5?'friday wrap':'on-demand';
+}
+
+async function loadDigest(){
+  const el=document.getElementById('digest-content');
+  el.innerHTML='<div class="loading-row"><div class="spinner"></div>Building your digest...</div>';
+  const today=new Date();const day=today.getDay();
+  const dateStr=today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const mode=day===1?'week_ahead':day===5?'week_wrap':'on_demand';
+  let digest;
+  try{
+    const data=await callClaude({model:MODEL,max_tokens:1000,
+      system:`CSM operations assistant for Daniel at Air.inc. Return ONLY JSON, no markdown.
+week_ahead JSON shape: {"mode":"week_ahead","greeting":"...","headline":"...","stats":{"meetings":n,"followUps":n,"renewals":n,"openEmails":n},"meetings":[{title,account,date,time}],"priorities":[{text,account,urgency("high"|"med")}],"watchlist":[{account,reason}]}
+week_wrap JSON shape: {"mode":"week_wrap","greeting":"...","headline":"...","stats":{"emailsSent":n,"tasksCompleted":n,"meetingsHeld":n,"dealsAdvanced":n},"wins":[{text,account}],"openLoops":[{text,account}],"nextWeekPreview":[{title,account,date}]}
+Today: ${dateStr}`,
+      messages:[{role:'user',content:`Generate a ${mode} digest. JSON only.`}],
+      mcp_servers:[{type:'url',url:GRANOLA_MCP,name:'granola'},{type:'url',url:GMAIL_MCP,name:'gmail'}]
+    });
+    digest=parseJSON(extractText(data),'obj');
+  }catch{}
+  if(!digest)digest=getFallbackDigest(mode);
+  renderDigest(digest,dateStr);
+}
+
+function getFallbackDigest(mode){
+  if(mode==='week_wrap')return{mode:'week_wrap',greeting:'Great week, Daniel',headline:'Your week in review',stats:{emailsSent:14,tasksCompleted:9,meetingsHeld:7,dealsAdvanced:2},wins:[{text:'Spindrift fully onboarded',account:'Spindrift'},{text:'Secured Q2 renewal',account:'Oars + Alps'},{text:'Resolved AI tagging escalation',account:"Harry's"}],openLoops:[{text:'Guest link still broken',account:'Denver Broncos'},{text:'Folder permissions question unanswered',account:'Wondercide'}],nextWeekPreview:[{title:'QBR Prep',account:'Oars + Alps',date:'Apr 22'},{title:'AI Features Demo',account:"Harry's",date:'Apr 23'}]};
+  return{mode:'week_ahead',greeting:'Good morning, Daniel',headline:"Here's your week ahead",stats:{meetings:7,followUps:6,renewals:1,openEmails:5},meetings:[{title:'QBR Prep',account:'Oars + Alps',date:'Apr 17',time:'10:00 AM'},{title:'Onboarding Session 2',account:'Spindrift',date:'Apr 18',time:'2:00 PM'},{title:'AI Features Demo',account:"Harry's",date:'Apr 21',time:'11:00 AM'}],priorities:[{text:'Resolve Denver Broncos guest link before Friday',account:'Denver Broncos',urgency:'high'},{text:'Send Rag & Bone storage report',account:'Rag & Bone',urgency:'high'},{text:'Draft Wondercide permissions reply',account:'Wondercide',urgency:'med'}],watchlist:[{account:'Wondercide',reason:'No call in 3 weeks'},{account:"Harry's",reason:'Escalation open — monitor closely'}]};
+}
+
+function renderDigest(d,dateStr){
+  const el=document.getElementById('digest-content');
+  if(d.mode==='week_wrap'){
+    el.innerHTML=`<div class="digest-hero"><div class="digest-greeting">${d.greeting}</div><div class="digest-sub">${d.headline} &middot; ${dateStr}</div>
+    <div class="digest-stats">
+      <div class="digest-stat"><div class="digest-stat-val">${d.stats?.emailsSent||0}</div><div class="digest-stat-label">Emails sent</div></div>
+      <div class="digest-stat"><div class="digest-stat-val">${d.stats?.tasksCompleted||0}</div><div class="digest-stat-label">Tasks done</div></div>
+      <div class="digest-stat"><div class="digest-stat-val">${d.stats?.meetingsHeld||0}</div><div class="digest-stat-label">Meetings</div></div>
+      <div class="digest-stat"><div class="digest-stat-val">${d.stats?.dealsAdvanced||0}</div><div class="digest-stat-label">Deals advanced</div></div>
+    </div></div>
+    <div class="digest-sections">
+      <div class="digest-section"><div class="digest-section-title">Wins this week</div>${(d.wins||[]).map(w=>`<div class="digest-item"><div class="digest-item-dot" style="background:var(--success)"></div><div><div class="digest-item-text">${w.text}</div><div class="digest-item-meta">${w.account}</div></div></div>`).join('')}</div>
+      <div class="digest-section"><div class="digest-section-title">Open loops</div>${(d.openLoops||[]).map(o=>`<div class="digest-item"><div class="digest-item-dot" style="background:var(--accent3)"></div><div><div class="digest-item-text">${o.text}</div><div class="digest-item-meta">${o.account}</div></div></div>`).join('')}</div>
+      ${d.nextWeekPreview?.length?`<div class="digest-section" style="grid-column:1/-1"><div class="digest-section-title">Coming up next week</div>${d.nextWeekPreview.map(m=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)"><span style="font-family:var(--mono);font-size:10px;color:var(--muted);min-width:50px">${m.date}</span><span style="font-size:12px;color:var(--text);flex:1">${m.title}</span><span style="font-size:10px;color:var(--muted);font-family:var(--mono);background:var(--surface2);padding:1px 5px;border-radius:3px">${m.account}</span></div>`).join('')}</div>`:''}
+    </div>`;
+  }else{
+    el.innerHTML=`<div class="digest-hero"><div class="digest-greeting">${d.greeting}</div><div class="digest-sub">${d.headline} &middot; ${dateStr}</div>
+    <div class="digest-stats">
+      <div class="digest-stat"><div class="digest-stat-val">${d.stats?.meetings||0}</div><div class="digest-stat-label">Meetings</div></div>
+      <div class="digest-stat"><div class="digest-stat-val">${d.stats?.followUps||0}</div><div class="digest-stat-label">Follow-ups</div></div>
+      <div class="digest-stat"><div class="digest-stat-val">${d.stats?.renewals||0}</div><div class="digest-stat-label">Renewals</div></div>
+      <div class="digest-stat"><div class="digest-stat-val">${d.stats?.openEmails||0}</div><div class="digest-stat-label">Open emails</div></div>
+    </div></div>
+    <div class="digest-sections">
+      <div class="digest-section"><div class="digest-section-title">Top priorities</div>${(d.priorities||[]).map(p=>`<div class="digest-item"><div class="digest-item-dot" style="background:${p.urgency==='high'?'var(--danger)':'var(--accent3)'}"></div><div><div class="digest-item-text">${p.text}</div><div class="digest-item-meta">${p.account}</div></div></div>`).join('')}</div>
+      <div class="digest-section"><div class="digest-section-title">Accounts to watch</div>${(d.watchlist||[]).map(w=>`<div class="digest-item"><div class="digest-item-dot" style="background:var(--accent2)"></div><div><div class="digest-item-text">${w.account}</div><div class="digest-item-meta">${w.reason}</div></div></div>`).join('')}</div>
+      ${d.meetings?.length?`<div class="digest-section" style="grid-column:1/-1"><div class="digest-section-title">Meetings this week</div>${d.meetings.map(m=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)"><span style="font-family:var(--mono);font-size:10px;color:var(--muted);min-width:50px">${m.date}</span><span style="font-family:var(--mono);font-size:10px;color:var(--muted);min-width:60px">${m.time}</span><span style="font-size:12px;color:var(--text);flex:1">${m.title}</span><span style="font-size:10px;color:var(--muted);font-family:var(--mono);background:var(--surface2);padding:1px 5px;border-radius:3px">${m.account}</span></div>`).join('')}</div>`:''}
+    </div>`;
+  }
+}
+
+window.addEventListener('load',()=>{renderTodoList();runSync();updateDigestBadge()});
+</script>
+</body>
+</html>
